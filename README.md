@@ -92,7 +92,7 @@ Ce qui tourne
 
 1. Téléchargez le fichier `Ressource-Utility-<version>-macos.zip` depuis la page [Releases](../../releases) du dépôt GitHub.
 2. Décompressez-le et déplacez `Ressource Utility.app` dans `~/Applications`.
-3. Au premier lancement, faites un clic droit sur l'application puis choisissez **Ouvrir**. L'application est signée en ad hoc, macOS demande donc une confirmation supplémentaire.
+3. Ouvrez l'application. Elle est signée avec un certificat Developer ID et vérifiée par Apple (notarisée) : au premier lancement, macOS demande une simple confirmation.
 
 ### Depuis les sources
 

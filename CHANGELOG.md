@@ -7,6 +7,12 @@ projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+
+- L'application est signée avec un certificat Developer ID et vérifiée par Apple (notarisée) : plus besoin du clic droit puis **Ouvrir** au premier lancement.
+
 ## [0.2.0] - 2026-11-06
 
 ### Changed
@@ -33,6 +39,7 @@ projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Fenêtre Réglages native : fournisseur, modèle, clé API enregistrée dans le Trousseau macOS, adresse du serveur LM Studio, lancement au démarrage et bouton Tester.
 - Le menu « Voir ce qui sera envoyé à l'IA » affiche le texte exact qui serait transmis.
 
-[Unreleased]: https://github.com/killerwolf/ressource-utility/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/killerwolf/ressource-utility/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/killerwolf/ressource-utility/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/killerwolf/ressource-utility/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/killerwolf/ressource-utility/releases/tag/v0.1.0

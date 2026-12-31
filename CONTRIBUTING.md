@@ -21,6 +21,7 @@ ressource-utility/
 ├── .github/workflows/   # CI, release et page web
 ├── macos/               # Info.plist et icône de l'application
 ├── scripts/bundle.sh    # construit « Ressource Utility.app » et le zip
+├── scripts/signer.sh    # signe et fait vérifier le zip par Apple
 ├── site/                # page d'accueil (GitHub Pages)
 └── src/                 # code Rust
 ```
