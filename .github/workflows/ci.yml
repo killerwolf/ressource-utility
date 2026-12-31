@@ -31,3 +31,26 @@ jobs:
 
       - name: Build (release)
         run: cargo build --release
+
+  # Version d'essai d'une pull request, à télécharger depuis la page du run.
+  essai:
+    if: github.event_name == 'pull_request'
+    needs: check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build universal .app and zip
+        run: ./scripts/bundle.sh --universal
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: version-essai
+          path: target/bundle/*.zip
+          retention-days: 14

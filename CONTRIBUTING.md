@@ -40,11 +40,13 @@ ressource-utility/
 
 ## Proposer un changement
 
-1. Créez une branche depuis `main`.
+Tout part d'un ticket, avec quatre étiquettes : `idée`, `prêt`, `en cours`, `à tester`. Le détail est dans [`AGENTS.md`](AGENTS.md).
+
+1. Ouvrez un ticket et attendez l'étiquette `prêt`, puis créez une branche depuis `main`.
 2. Faites le changement, avec un test quand c'est testable.
 3. Lancez `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` et `cargo test` : la CI exécute les mêmes.
 4. Ajoutez une entrée sous `## [Unreleased]` dans `CHANGELOG.md` si le changement se voit côté utilisateur.
-5. Ouvrez une pull request qui explique quoi et pourquoi.
+5. Ouvrez une pull request qui explique quoi et pourquoi, avec `Refs #N` (le numéro du ticket).
 
 ## Publier une version
 
