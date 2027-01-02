@@ -7,6 +7,12 @@ projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-02
+
+### Changed
+
+- Seul le disque principal est interrogé chaque minute, plus tous les volumes montés : un disque externe en veille n'est plus sollicité (#5).
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed
