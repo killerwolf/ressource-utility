@@ -1,10 +1,13 @@
 //! Collecte des métriques système (sysinfo), volontairement minimale.
 
-use std::collections::HashMap;
-use sysinfo::{
-    Components, DiskRefreshKind, Disks, MemoryRefreshKind, ProcessRefreshKind, ProcessesToUpdate,
-    System,
+use objc2::{rc::autoreleasepool, runtime::AnyObject};
+use objc2_foundation::{
+    NSArray, NSNumber, NSString, NSURL, NSURLResourceKey,
+    NSURLVolumeAvailableCapacityForImportantUsageKey, NSURLVolumeAvailableCapacityKey,
+    NSURLVolumeTotalCapacityKey,
 };
+use std::collections::HashMap;
+use sysinfo::{Components, MemoryRefreshKind, ProcessRefreshKind, ProcessesToUpdate, System};
 
 #[derive(Clone, Debug, Default)]
 pub struct ProcInfo {
@@ -101,9 +104,39 @@ impl Refresh {
     };
 }
 
+/// (libre, total) du volume des données de macOS, sinon de la racine. Ce volume
+/// seul : interroger tous les volumes montés solliciterait un disque externe en veille.
+fn main_disk() -> Option<(u64, u64)> {
+    volume_space("/System/Volumes/Data").or_else(|| volume_space("/"))
+}
+
+/// Espace (libre, total) d'un volume, « libre » au sens du Finder : ce que macOS
+/// peut purger compte comme libre.
+fn volume_space(mount: &str) -> Option<(u64, u64)> {
+    autoreleasepool(|_| {
+        // NSURL garde ses valeurs en mémoire : une URL neuve à chaque relevé.
+        let url = NSURL::fileURLWithPath_isDirectory(&NSString::from_str(mount), true);
+        let (total, important, plain) = unsafe {
+            (
+                NSURLVolumeTotalCapacityKey,
+                NSURLVolumeAvailableCapacityForImportantUsageKey,
+                NSURLVolumeAvailableCapacityKey,
+            )
+        };
+        let values = url
+            .resourceValuesForKeys_error(&NSArray::from_slice(&[total, important, plain]))
+            .ok()?;
+        let read = |key: &NSURLResourceKey| {
+            let v: objc2::rc::Retained<AnyObject> = values.objectForKey(key)?;
+            let n = v.downcast::<NSNumber>().ok()?;
+            Some(n.unsignedLongLongValue()).filter(|n| *n != 0)
+        };
+        Some((read(important).or_else(|| read(plain))?, read(total)?))
+    })
+}
+
 pub struct Sampler {
     sys: System,
-    disks: Option<Disks>,
     components: Option<Components>,
     temp: Option<f32>,
     disk: (u64, u64),
@@ -118,10 +151,6 @@ impl Sampler {
         sys.refresh_processes_specifics(ProcessesToUpdate::All, true, proc_kind());
         Ok(Self {
             sys,
-            disks: Disks::new_with_refreshed_list_specifics(
-                DiskRefreshKind::nothing().with_storage(),
-            )
-            .ok(),
             components: Components::new_with_refreshed_list().ok(),
             temp: None,
             disk: (0, 0),
@@ -134,11 +163,10 @@ impl Sampler {
         self.sys.refresh_cpu_usage();
         self.sys
             .refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
-        if r.disk || self.disk == (0, 0) {
-            if let Some(d) = &mut self.disks {
-                d.refresh_specifics(true, DiskRefreshKind::nothing().with_storage());
-            }
-            self.disk = self.root_disk();
+        if (r.disk || self.disk == (0, 0))
+            && let Some(d) = main_disk()
+        {
+            self.disk = d;
         }
         let (disk_avail, disk_total) = self.disk;
         if r.temp {
@@ -155,21 +183,6 @@ impl Sampler {
             temp: self.temp,
             procs,
         }
-    }
-
-    fn root_disk(&self) -> (u64, u64) {
-        let Some(disks) = &self.disks else {
-            return (0, 0);
-        };
-        let by_mount = |m: &str| {
-            disks
-                .iter()
-                .find(|d| d.mount_point() == std::path::Path::new(m))
-        };
-        by_mount("/System/Volumes/Data")
-            .or_else(|| by_mount("/"))
-            .map(|d| (d.available_space(), d.total_space()))
-            .unwrap_or((0, 0))
     }
 
     fn read_temp(&mut self) -> Option<f32> {
@@ -245,6 +258,29 @@ impl Sampler {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Même espace que sysinfo, qui relit tous les volumes.
+    #[test]
+    fn main_disk_matches_sysinfo() {
+        let (avail, total) = main_disk().expect("volume principal");
+        let disks = sysinfo::Disks::new_with_refreshed_list().expect("liste des volumes");
+        let same = ["/System/Volumes/Data", "/"]
+            .iter()
+            .find_map(|m| {
+                disks
+                    .iter()
+                    .find(|d| d.mount_point() == std::path::Path::new(m))
+            })
+            .expect("même volume");
+        assert_eq!(total, same.total_space());
+        // D'autres programmes écrivent pendant le test.
+        assert!(avail.abs_diff(same.available_space()) < 1_000_000_000);
+    }
+
+    #[test]
+    fn unknown_volume_has_no_space() {
+        assert_eq!(volume_space("/Volumes/absent-de-ce-mac"), None);
+    }
 
     #[test]
     fn formats_in_french() {
